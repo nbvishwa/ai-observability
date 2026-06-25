@@ -64,7 +64,7 @@
       "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
       "fieldConfig": { "defaults": { "unit": "percentunit" } },
       "targets": [
-        { "expr": "sum(increase(claude_code_code_edit_tool_decision_count_total{decision=\"accept\"}[$__range])) / clamp_min(sum(increase(claude_code_code_edit_tool_decision_count_total[$__range])), 1)" }
+        { "expr": "sum(increase(claude_code_code_edit_tool_decision_total{decision=\"accept\"}[$__range])) / clamp_min(sum(increase(claude_code_code_edit_tool_decision_total[$__range])), 1)" }
       ]
     },
     {

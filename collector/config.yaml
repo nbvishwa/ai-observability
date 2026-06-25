@@ -20,12 +20,26 @@ processors:
       - key: tool
         value: claude_code
         action: upsert
+      # Claude Code has no team concept; default it so per-team panels include
+      # real usage. Override per-developer via OTEL_RESOURCE_ATTRIBUTES=team=...
+      # in bootstrap.sh / managed-settings.json.
+      - key: team
+        value: default
+        action: insert
   # Keep cardinality bounded — drop the highest-cardinality attrs from metrics.
   # (Events/logs keep them for audit; metrics do not.)
   attributes/trim_metrics:
     actions:
       - key: session.id
         action: delete
+      # Map Claude Code's per-datapoint identity onto the common schema so real
+      # usage is attributable on per-user panels. Claude Code emits `user.email`
+      # as a datapoint attribute, not the `user` label the dashboards group by
+      # (the demo feed emits `user` directly). `insert` won't clobber an
+      # existing `user`.
+      - key: user
+        from_attribute: user.email
+        action: insert
 
 exporters:
   prometheus:
