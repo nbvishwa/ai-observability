@@ -1,0 +1,26 @@
+# LiteLLM gateway — spend control + virtual keys for org-API-key traffic.
+# Exposes Prometheus metrics at /metrics (scraped by Prometheus, see prometheus.yml).
+#
+# NOTE (scope): a gateway only sees traffic routed through it. This covers tools
+# pointed at LiteLLM with org keys. Subscription seats (Claude Code Max, Cursor
+# seats) bypass it — their telemetry comes from the OTEL/exporter pipelines.
+
+model_list:
+  - model_name: claude-opus-4-8
+    litellm_params:
+      model: anthropic/claude-opus-4-8
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: gpt-codex
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+
+litellm_settings:
+  success_callback: ["prometheus"]
+  failure_callback: ["prometheus"]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # Example org budgets — create per-team virtual keys via the admin API/UI.
+  max_budget: 5000          # USD/month across the gateway
+  budget_duration: 30d

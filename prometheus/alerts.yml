@@ -1,0 +1,33 @@
+groups:
+  - name: ai-usage
+    rules:
+      # Daily spend across all tools breaches budget.
+      - alert: AIDailySpendHigh
+        expr: sum(increase(ai_cost_usd_total[1d])) > 200
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI tool spend over $200 in the last 24h"
+          description: "Combined Claude Code + Cursor + OpenAI spend exceeded the daily budget."
+
+      # Sudden token spike vs. trailing baseline (possible runaway/misuse).
+      - alert: AITokenSpike
+        expr: |
+          sum(rate(ai_tokens_total[15m]))
+            > 3 * sum(rate(ai_tokens_total[6h] offset 15m))
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Token consumption 3x above trailing baseline"
+          description: "Investigate anomalous AI tool usage (tool={{ $labels.tool }})."
+
+      # Claude Code API error rate elevated.
+      - alert: ClaudeCodeAPIErrors
+        expr: sum(rate(claude_code_api_error_count[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Claude Code API error rate elevated"

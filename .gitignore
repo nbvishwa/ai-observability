@@ -1,0 +1,24 @@
+# Secrets / local config
+.env
+*.bak
+*.bak.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/
+
+# Local data (if any volumes get bind-mounted)
+data/
+*.log

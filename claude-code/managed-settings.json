@@ -1,0 +1,14 @@
+{
+  "_comment": "ORG-ENFORCED Claude Code settings (MDM path). Deploy to each Mac at /Library/Application Support/ClaudeCode/managed-settings.json (Linux: /etc/claude-code/managed-settings.json; Windows: C:\\ProgramData\\ClaudeCode\\managed-settings.json). Managed settings CANNOT be overridden by users, so telemetry is non-bypassable.",
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://otel-collector.internal:4317",
+    "OTEL_METRICS_INCLUDE_SESSION_ID": "false",
+    "OTEL_METRICS_INCLUDE_VERSION": "true",
+    "OTEL_METRICS_INCLUDE_ACCOUNT_UUID": "true",
+    "OTEL_LOG_USER_PROMPTS": "0"
+  }
+}

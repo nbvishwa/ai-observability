@@ -1,0 +1,50 @@
+# OTel Collector — single ingest hub.
+# Receives OTLP from Claude Code (metrics + logs/events), fans metrics to
+# Prometheus (via scrape on :8889) and log events to Loki.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 10s
+  # Normalize: stamp a common `tool` label so Claude Code metrics share the
+  # cross-tool dashboard schema used by the Cursor/OpenAI exporters.
+  resource/claude:
+    attributes:
+      - key: tool
+        value: claude_code
+        action: upsert
+  # Keep cardinality bounded — drop the highest-cardinality attrs from metrics.
+  # (Events/logs keep them for audit; metrics do not.)
+  attributes/trim_metrics:
+    actions:
+      - key: session.id
+        action: delete
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_to_telemetry_conversion:
+      enabled: true   # surface resource attrs (tool, user, model) as labels
+  # Claude Code emits events as OTLP logs; ship them to Loki for the audit pane.
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [resource/claude, attributes/trim_metrics, batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [resource/claude, batch]
+      exporters: [otlphttp/loki, debug]

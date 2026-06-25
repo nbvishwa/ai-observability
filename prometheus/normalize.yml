@@ -1,0 +1,25 @@
+# Normalization layer — map each tool's native metrics into the common
+# cross-tool schema (`ai_cost_usd_total`, `ai_tokens_total`) so one set of
+# dashboards works across Claude Code, Cursor, and OpenAI/Codex.
+#
+# The Cursor and OpenAI exporters emit `ai_*` directly. Claude Code emits its
+# native `claude_code_*` series, normalized here. LiteLLM spend is mapped too.
+groups:
+  - name: normalize-claude-code
+    rules:
+      - record: ai_cost_usd_total
+        expr: label_replace(claude_code_cost_usage_USD_total, "tool", "claude_code", "", "")
+        labels:
+          tool: claude_code
+      - record: ai_tokens_total
+        expr: label_replace(claude_code_token_usage_tokens_total, "tool", "claude_code", "", "")
+        labels:
+          tool: claude_code
+
+  - name: normalize-litellm
+    rules:
+      # LiteLLM exposes litellm_spend_metric_total{...}; surface under ai_cost.
+      - record: ai_cost_usd_total
+        expr: label_replace(litellm_spend_metric_total, "tool", "litellm_gateway", "", "")
+        labels:
+          tool: litellm_gateway

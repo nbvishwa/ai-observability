@@ -1,0 +1,9 @@
+{
+  "name": "org-standards",
+  "version": "0.1.0",
+  "description": "Org coding conventions, secure-coding skill, and the /new-service scaffolder.",
+  "author": {
+    "name": "Platform Engineering",
+    "email": "platform@org.example"
+  }
+}

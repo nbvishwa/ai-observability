@@ -1,0 +1,122 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "title": "AI Usage — Cross-Tool Overview",
+  "uid": "ai-usage-overview",
+  "tags": ["ai", "usage", "cost"],
+  "time": { "from": "now-7d", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "tool",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(ai_cost_usd_total, tool)",
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      },
+      {
+        "name": "team",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(ai_cost_usd_total, team)",
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Total spend (range)",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } },
+      "targets": [
+        { "expr": "sum(increase(ai_cost_usd_total{tool=~\"$tool\", team=~\"$team\"}[$__range]))" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Total tokens (range)",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        { "expr": "sum(increase(ai_tokens_total{tool=~\"$tool\", team=~\"$team\"}[$__range]))" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Active users (Claude Code)",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "count(count by (user) (increase(claude_code_session_count_total[$__range]) > 0))" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Edit acceptance rate",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "percentunit" } },
+      "targets": [
+        { "expr": "sum(increase(claude_code_code_edit_tool_decision_count_total{decision=\"accept\"}[$__range])) / clamp_min(sum(increase(claude_code_code_edit_tool_decision_count_total[$__range])), 1)" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Spend over time by tool",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } },
+      "targets": [
+        { "expr": "sum by (tool) (increase(ai_cost_usd_total{tool=~\"$tool\", team=~\"$team\"}[1h]))", "legendFormat": "{{tool}}" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Tokens over time by tool",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "targets": [
+        { "expr": "sum by (tool) (rate(ai_tokens_total{tool=~\"$tool\", team=~\"$team\"}[5m]))", "legendFormat": "{{tool}}" }
+      ]
+    },
+    {
+      "type": "barchart",
+      "title": "Top users by spend",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } },
+      "targets": [
+        { "expr": "topk(15, sum by (user) (increase(ai_cost_usd_total{tool=~\"$tool\", team=~\"$team\"}[$__range])))", "legendFormat": "{{user}}" }
+      ]
+    },
+    {
+      "type": "piechart",
+      "title": "Spend by model",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } },
+      "targets": [
+        { "expr": "sum by (model) (increase(ai_cost_usd_total{tool=~\"$tool\", team=~\"$team\"}[$__range]))", "legendFormat": "{{model}}" }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "Audit — recent Claude Code events (Loki)",
+      "datasource": "Loki",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 21 },
+      "options": { "showTime": true, "wrapLogMessage": true },
+      "targets": [
+        { "expr": "{tool=\"claude_code\"}", "queryType": "range" }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

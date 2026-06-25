@@ -1,0 +1,18 @@
+{
+  "name": "org-ai-tooling",
+  "owner": {
+    "name": "Platform Engineering",
+    "email": "platform@org.example"
+  },
+  "metadata": {
+    "description": "Org-wide, governed Claude Code plugins: shared skills, slash commands, and conventions. Single source of truth distributed to every developer.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "org-standards",
+      "source": "./plugins/org-standards",
+      "description": "Org coding conventions, secure-coding skill, and the /new-service scaffolder."
+    }
+  ]
+}

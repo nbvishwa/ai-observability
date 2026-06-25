@@ -1,0 +1,22 @@
+{
+  "_comment": "ORG-ENFORCED governance (MDM). Deploy to /Library/Application Support/ClaudeCode/managed-settings.json. Combines telemetry enforcement with plugin allow-listing so only vetted plugins/skills can be installed.",
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://otel-collector.internal:4317",
+    "OTEL_LOG_USER_PROMPTS": "0"
+  },
+  "extraKnownMarketplaces": {
+    "org-ai-tooling": {
+      "source": {
+        "source": "github",
+        "repo": "org/ai-tooling"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "org-standards@org-ai-tooling": true
+  }
+}

@@ -1,0 +1,115 @@
+# AI usage observability — single-command pilot stack.
+# Claude Code (native OTLP) + Cursor exporter + OpenAI exporter + LiteLLM
+#   -> OTel Collector / Prometheus -> Loki -> Grafana (one pane).
+#
+# Quick start:
+#   cp .env.example .env   # fill in API keys
+#   docker compose up -d
+#   open http://localhost:3000  (admin / admin)
+#
+# Point Claude Code at the collector:
+#   OTEL_EXPORTER_OTLP_ENDPOINT=http://<this-host>:4317
+
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.103.0
+    container_name: ai-otel-collector
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./collector/config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"   # OTLP gRPC  (Claude Code points here)
+      - "4318:4318"   # OTLP HTTP
+      - "8889:8889"   # Prometheus scrape of collector-exported metrics
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: ai-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=90d"
+      - "--web.enable-remote-write-receiver"
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.1.1
+    container_name: ai-loki
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: ai-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+  # Codex / OpenAI usage -> Prometheus (reuses existing OSS exporter).
+  openai-exporter:
+    image: ghcr.io/foxdalas/openai-exporter:latest
+    container_name: ai-openai-exporter
+    environment:
+      - OPENAI_API_KEY=${OPENAI_ADMIN_KEY}
+    ports:
+      - "9185:9185"
+    restart: unless-stopped
+    profiles: ["codex"]
+
+  # Cursor Admin API -> Prometheus (the NEW piece, this repo).
+  cursor-exporter:
+    build: ./exporter
+    container_name: ai-cursor-exporter
+    environment:
+      - CURSOR_ADMIN_API_KEY=${CURSOR_ADMIN_API_KEY}
+      - CURSOR_TEAM_LABEL=${CURSOR_TEAM_LABEL:-default}
+      - SCRAPE_INTERVAL_SECONDS=${SCRAPE_INTERVAL_SECONDS:-3600}
+    ports:
+      - "9187:9187"
+    restart: unless-stopped
+    profiles: ["cursor"]
+
+  # AI gateway: spend caps, virtual keys, plugin governance (org API-key traffic).
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    container_name: ai-litellm
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY:-sk-master-change-me}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+    profiles: ["gateway"]
+
+volumes:
+  prometheus-data:
+  loki-data:
+  grafana-data:
